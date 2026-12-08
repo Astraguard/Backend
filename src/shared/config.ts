@@ -38,11 +38,14 @@ const envSchema = z.object({
   // reverse proxy rather than the proxy socket address.
   //
   // Accepted values:
-  //   (unset / empty)  → false  — no proxy trust; req.ip is the raw socket address
-  //   "1"              → 1      — trust one upstream hop (most common: single Nginx/ALB layer)
-  //   "2", "3", …      → N      — trust N upstream hops
-  //   "loopback"       → "loopback"  — Fastify built-in alias (127.0.0.1, ::1)
-  //   "10.0.0.0/8"     → CIDR string — trust a specific proxy subnet
+  //   (unset / empty)  → false        — no proxy trust; req.ip is the raw socket address
+  //   "10.0.0.0/8"     → CIDR string  — trust proxies in this subnet (comma-separate several)
+  //   "203.0.113.7"    → IP string    — trust exactly this proxy address
+  //   "loopback"       → "loopback"   — proxy-addr alias (127.0.0.1/8, ::1)
+  //
+  // Hop counts ("1", "2", ...) are NOT supported: since Fastify 5.12 a numeric trustProxy trusts
+  // no proxy at all, because a hop count cannot validate the immediate peer. A bare integer is
+  // therefore treated as "no proxy trust" (the same as Fastify) and a warning is logged at startup.
   //
   // NEVER set to "true" / a wildcard in production — X-Forwarded-For becomes fully spoofable.
   TRUST_PROXY: z.string().optional().default(''),
@@ -50,16 +53,19 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+/** True for a bare hop count such as "1" — not supported by Fastify >= 5.12 (see TRUST_PROXY). */
+export function isTrustProxyHopCount(raw: string): boolean {
+  return /^\d+$/.test(raw.trim());
+}
+
 /**
  * Parse the raw TRUST_PROXY string into the value Fastify expects:
  *   ""          → false   (no proxy trust, default)
- *   "1"–"9…"   → number  (trust N upstream hops)
- *   any string  → string  (CIDR range or Fastify built-in alias like "loopback")
+ *   "1", "2"…   → false   (hop counts trust no proxy in Fastify >= 5.12; warned at startup)
+ *   any string  → string  (IP/CIDR list or a proxy-addr alias like "loopback")
  */
-function parseTrustProxy(raw: string): number | string | false {
-  if (!raw) return false;
-  const n = Number(raw);
-  if (!Number.isNaN(n) && Number.isInteger(n) && n > 0) return n;
+export function parseTrustProxy(raw: string): string | false {
+  if (!raw.trim() || isTrustProxyHopCount(raw)) return false;
   return raw;
 }
 
@@ -128,5 +134,6 @@ export const config = {
   },
   proxy: {
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    hopCountIgnored: isTrustProxyHopCount(env.TRUST_PROXY),
   },
 } as const;

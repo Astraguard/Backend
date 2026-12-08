@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=24 <25"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@redocly/cli": "2.46.0",
-    "@types/node": "^20.14.15",
+    "@types/node": "^24.19.4",
     "@types/pg": "^8.11.6",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
@@ -57,5 +57,10 @@
     "tsx": "^4.16.5",
     "typescript": "^5.5.4",
     "vitest": "^2.0.5"
+  },
+  "packageManager": "npm@11.19.1",
+  "allowScripts": {
+    "esbuild": false,
+    "msgpackr-extract": false
   }
 }

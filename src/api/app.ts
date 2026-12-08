@@ -49,6 +49,14 @@ const loggerOptions = config.isProduction
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: loggerOptions, trustProxy: config.proxy.trustProxy });
 
+  if (config.proxy.hopCountIgnored) {
+    app.log.warn(
+      'TRUST_PROXY is a hop count, which Fastify no longer supports — no proxy is trusted, so ' +
+        'req.ip (and the anonymous rate-limit key) is the proxy address. Set TRUST_PROXY to the ' +
+        "proxy's IP/CIDR instead (e.g. 10.0.0.0/8).",
+    );
+  }
+
   await app.register(sensible);
   await app.register(cors, { origin: config.isProduction ? config.cors.origins : true });
 
