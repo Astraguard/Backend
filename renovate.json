@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Keep docker-compose.yml and the CI service containers on identical image tags (CI checks they match).",
+      "matchManagers": ["docker-compose", "github-actions"],
+      "matchDatasources": ["docker"],
+      "groupName": "service images"
+    },
+    {
+      "description": "Group GitHub Actions bumps into one PR.",
+      "matchManagers": ["github-actions"],
+      "matchDatasources": ["github-tags"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "Security-sensitive runtime dependencies (HTTP framework, Stellar SDK, validation, queues, DB) — always reviewed by a maintainer, never automerged.",
+      "matchPackageNames": [
+        "fastify",
+        "@fastify/**",
+        "@stellar/stellar-sdk",
+        "zod",
+        "bullmq",
+        "ioredis",
+        "knex",
+        "pg"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Node is pinned to the 24 LTS line via .nvmrc and engines — don't propose the next major automatically.",
+      "matchDepNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Auto-merge patch/minor devDependency bumps after CI passes.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true
+    }
+  ]
+}

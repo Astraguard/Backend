@@ -1,0 +1,66 @@
+name: Task (contributor-ready)
+description: A scoped, independently shippable piece of work with acceptance criteria. Used for Drips Wave issues.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this matters and where it fits. Cite files and functions/routes; link ARCHITECTURE.md sections.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Exactly what to change.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files involved
+      placeholder: |
+        - src/api/routes/...
+        - test/...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] ...
+        - [ ] Tests added/updated (unit tests mock all network; integration tests use local Postgres/Redis only)
+        - [ ] `npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build` pass
+        - [ ] `npm run check:openapi && npm run check:routes` pass (and openapi.yaml updated if the API changed)
+    validations:
+      required: true
+  - type: textarea
+    id: how-to-test
+    attributes:
+      label: How to test
+      description: Exact commands.
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security considerations
+      description: Auth/scopes, input validation, SSRF, rate limits, PII, secrets.
+  - type: textarea
+    id: impact
+    attributes:
+      label: API / migration impact
+      description: openapi.yaml changes, Frontend api-client impact, new migrations or env vars. Write "None" if none.
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Suggested complexity
+      options:
+        - Trivial (docs, small fix, single test)
+        - Medium (standard feature / involved fix)
+        - High (complex feature, refactor, integration)

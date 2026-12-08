@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in the API, workers, indexer, scoring or registry doesn't work as expected.
+labels: ['type: bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerabilities must not be reported here** — use [GitHub Security Advisories](https://github.com/Astraguard/Backend/security/advisories/new) instead (see SECURITY.md).
+        Never paste secret keys, API keys, webhook secrets, database URLs with passwords, or personal/KYC data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - api (routes, auth, rate limits, openapi.yaml)
+        - indexer (Horizon / Soroban ingestion)
+        - scoring
+        - registry
+        - safetynet (claims, tracing, oracle, exchange alerts)
+        - verification (static / behavioral / reserves)
+        - kyc
+        - db (migrations, seed)
+        - ci / tooling
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Against a local instance (`docker compose up -d && npm run migrate && npm run dev`) where possible.
+      placeholder: |
+        1. npm run seed
+        2. curl -X POST http://localhost:4000/v1/scan -H 'content-type: application/json' -d '{"destination":"G..."}'
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit SHA, Node/npm versions, OS, which processes were running (API / workers / indexer), STELLAR_NETWORK.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / responses
+      description: Relevant log lines or HTTP responses, with secrets and personal data removed.
+      render: shell
