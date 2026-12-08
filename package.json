@@ -13,7 +13,7 @@
     "workers": "tsx watch src/workers.ts",
     "indexer": "tsx watch src/indexer-runner.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test --ext .ts",
     "lint:fix": "eslint src test --ext .ts --fix",

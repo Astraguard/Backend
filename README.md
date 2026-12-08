@@ -173,7 +173,7 @@ The API, workers, and indexer are separate processes so ingestion/scoring load n
 | `npm run dev`                | `src/index.ts`          | Fastify API on `PORT` (default 4000), with reload                                                         |
 | `npm run workers`            | `src/workers.ts`        | Processes the `score-recompute`, `registry-propagation`, `alert-dispatch`, and `claim-tracing` queues     |
 | `npm run indexer`            | `src/indexer-runner.ts` | Streams Horizon payments; polls Soroban events for the configured contract IDs (disabled if none are set) |
-| `npm run build && npm start` | `dist/index.js`         | Compiled API (production-style)                                                                           |
+| `npm run build && npm start` | `dist/src/index.js`         | Compiled API (production-style)                                                                           |
 
 Without `npm run workers`, jobs are enqueued but not processed (e.g. a confirmed registry flag won't propagate to the scan cache). The indexer talks to the Horizon/Soroban endpoints in `.env` (testnet by default).
 
