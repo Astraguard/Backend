@@ -218,9 +218,7 @@ export async function handlePersonaWebhook(
 
   const { inquiryId, verdict, completedAt } = result;
 
-  const existingRow = await db('kyc_submissions')
-    .where({ provider_inquiry_id: inquiryId })
-    .first();
+  const existingRow = await db('kyc_submissions').where({ provider_inquiry_id: inquiryId }).first();
 
   if (!existingRow) {
     log.warn({ inquiryId }, 'Persona webhook: no matching KYC submission found — ignoring');

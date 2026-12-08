@@ -68,7 +68,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get('/health', async () => {
     const [dbOk, redisOk] = await Promise.all([
       checkDbConnection(),
-      redis.ping().then(() => true).catch(() => false),
+      redis
+        .ping()
+        .then(() => true)
+        .catch(() => false),
     ]);
     return { status: dbOk && redisOk ? 'ok' : 'degraded', db: dbOk, redis: redisOk };
   });

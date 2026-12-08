@@ -122,7 +122,9 @@ export const config = {
     exchangeWebhookUrl: env.EXCHANGE_ALERT_WEBHOOK_URL,
   },
   cors: {
-    origins: env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean),
+    origins: env.CORS_ORIGINS.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
   },
   proxy: {
     trustProxy: parseTrustProxy(env.TRUST_PROXY),

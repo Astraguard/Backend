@@ -65,21 +65,17 @@ export function registerCertificationRoutes(app: FastifyInstance): void {
     },
   );
 
-  app.post(
-    '/v1/certifications/:id/kyc',
-    { preHandler: requireApiKey() },
-    async (req, reply) => {
-      const { id } = idParamsSchema.parse(req.params);
-      const input = kycSubmitSchema.parse(req.body);
+  app.post('/v1/certifications/:id/kyc', { preHandler: requireApiKey() }, async (req, reply) => {
+    const { id } = idParamsSchema.parse(req.params);
+    const input = kycSubmitSchema.parse(req.body);
 
-      const certification = await db('certifications').where({ id }).first();
-      if (!certification) throw new NotFoundError('Certification');
+    const certification = await db('certifications').where({ id }).first();
+    if (!certification) throw new NotFoundError('Certification');
 
-      const record = await submitKyc({ projectId: certification.project_id, ...input });
-      reply.status(201);
-      return { kyc: record };
-    },
-  );
+    const record = await submitKyc({ projectId: certification.project_id, ...input });
+    reply.status(201);
+    return { kyc: record };
+  });
 
   app.post(
     '/v1/certifications/:id/kyc/decide',

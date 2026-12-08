@@ -16,10 +16,7 @@ export interface ContractEvent {
  * Polls Soroban RPC getEvents for contract invocations/events. Soroban RPC has no long-lived
  * stream (unlike Horizon), so this runs as an interval poll — see backfill.ts for catch-up.
  */
-export function startSorobanPoller(
-  contractIds: string[],
-  pollIntervalMs = 5000,
-): () => void {
+export function startSorobanPoller(contractIds: string[], pollIntervalMs = 5000): () => void {
   let cursor: string | undefined;
   let stopped = false;
 

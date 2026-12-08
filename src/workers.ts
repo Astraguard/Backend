@@ -39,65 +39,82 @@ const registryWorker = createWorker<{ reportId: string }>(
   },
 );
 
-const alertWorker = createWorker<Record<string, unknown>>(QUEUE_NAMES.alertDispatch, async (job) => {
-  const targetAddress = (job.data.targetAddress ?? job.data.subjectAddress) as string | undefined;
-  if (!targetAddress) return;
+const alertWorker = createWorker<Record<string, unknown>>(
+  QUEUE_NAMES.alertDispatch,
+  async (job) => {
+    const targetAddress = (job.data.targetAddress ?? job.data.subjectAddress) as string | undefined;
+    if (!targetAddress) return;
 
-  const eventName = JOB_TO_WEBHOOK_EVENT[job.name];
-  const webhooks = eventName
-    ? await db('partner_webhooks').where({ active: true }).whereRaw('? = ANY(events)', [eventName])
-    : [];
+    const eventName = JOB_TO_WEBHOOK_EVENT[job.name];
+    const webhooks = eventName
+      ? await db('partner_webhooks')
+          .where({ active: true })
+          .whereRaw('? = ANY(events)', [eventName])
+      : [];
 
-  const payload = JSON.stringify({ event: eventName, jobName: job.name, ...job.data });
+    const payload = JSON.stringify({ event: eventName, jobName: job.name, ...job.data });
 
-  await Promise.all(
-    webhooks.map(async (hook) => {
-      try {
-        // Re-validate at dispatch time to defend against DNS-rebinding attacks:
-        // a hostname that resolved to a public IP at registration may now resolve
-        // to an internal address if an attacker controls the DNS TTL.
-        await assertSafeResolvedHost(hook.url);
-      } catch (err) {
-        logger.warn(
-          { err, webhookId: hook.id, url: hook.url },
-          'partner webhook dispatch blocked by SSRF guard — skipping',
+    await Promise.all(
+      webhooks.map(async (hook) => {
+        try {
+          // Re-validate at dispatch time to defend against DNS-rebinding attacks:
+          // a hostname that resolved to a public IP at registration may now resolve
+          // to an internal address if an attacker controls the DNS TTL.
+          await assertSafeResolvedHost(hook.url);
+        } catch (err) {
+          logger.warn(
+            { err, webhookId: hook.id, url: hook.url },
+            'partner webhook dispatch blocked by SSRF guard — skipping',
+          );
+          return;
+        }
+
+        await fetch(hook.url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-astraguard-signature': signWebhookPayload(hook.secret, payload),
+          },
+          body: payload,
+        }).catch((err) =>
+          logger.error({ err, webhookId: hook.id }, 'partner webhook dispatch failed'),
         );
-        return;
-      }
-
-      await fetch(hook.url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-astraguard-signature': signWebhookPayload(hook.secret, payload),
-        },
-        body: payload,
-      }).catch((err) => logger.error({ err, webhookId: hook.id }, 'partner webhook dispatch failed'));
-    }),
-  );
-
-  if (job.name === 'registry-flag') {
-    await notifyExchanges({ targetAddress, reason: `registry:${job.data.category}` }).catch((err) =>
-      logger.error({ err }, 'exchange alert dispatch failed'),
+      }),
     );
-  }
-});
 
-const claimTracingWorker = createWorker<{ claimId: string }>(QUEUE_NAMES.claimTracing, async (job) => {
-  const claim = await getClaim(job.data.claimId);
-  const hops = await traceFunds(claim.victimAddress);
-  await saveTrace(job.data.claimId, hops);
-});
+    if (job.name === 'registry-flag') {
+      await notifyExchanges({ targetAddress, reason: `registry:${job.data.category}` }).catch(
+        (err) => logger.error({ err }, 'exchange alert dispatch failed'),
+      );
+    }
+  },
+);
+
+const claimTracingWorker = createWorker<{ claimId: string }>(
+  QUEUE_NAMES.claimTracing,
+  async (job) => {
+    const claim = await getClaim(job.data.claimId);
+    const hops = await traceFunds(claim.victimAddress);
+    await saveTrace(job.data.claimId, hops);
+  },
+);
 
 for (const worker of [scoreWorker, registryWorker, alertWorker, claimTracingWorker]) {
-  worker.on('failed', (job, err) => logger.error({ err, jobId: job?.id, queue: worker.name }, 'job failed'));
+  worker.on('failed', (job, err) =>
+    logger.error({ err, jobId: job?.id, queue: worker.name }, 'job failed'),
+  );
 }
 
 logger.info('workers started');
 
 const shutdown = async (signal: string): Promise<void> => {
   logger.info({ signal }, 'workers shutting down');
-  await Promise.all([scoreWorker.close(), registryWorker.close(), alertWorker.close(), claimTracingWorker.close()]);
+  await Promise.all([
+    scoreWorker.close(),
+    registryWorker.close(),
+    alertWorker.close(),
+    claimTracingWorker.close(),
+  ]);
   await Promise.all([closeDb(), closeRedis(), closeQueues()]);
   process.exit(0);
 };

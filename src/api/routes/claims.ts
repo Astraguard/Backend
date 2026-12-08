@@ -28,24 +28,16 @@ export function registerClaimRoutes(app: FastifyInstance): void {
     return { claim };
   });
 
-  app.post(
-    '/v1/claims/:id/review',
-    { preHandler: requireApiKey('claims:review') },
-    async (req) => {
-      const { id } = idParamsSchema.parse(req.params);
-      const claim = await moveClaimToReview(id);
-      return { claim };
-    },
-  );
+  app.post('/v1/claims/:id/review', { preHandler: requireApiKey('claims:review') }, async (req) => {
+    const { id } = idParamsSchema.parse(req.params);
+    const claim = await moveClaimToReview(id);
+    return { claim };
+  });
 
-  app.post(
-    '/v1/claims/:id/decide',
-    { preHandler: requireApiKey('claims:review') },
-    async (req) => {
-      const { id } = idParamsSchema.parse(req.params);
-      const { status } = decideSchema.parse(req.body);
-      const claim = await decideClaim(id, status);
-      return { claim };
-    },
-  );
+  app.post('/v1/claims/:id/decide', { preHandler: requireApiKey('claims:review') }, async (req) => {
+    const { id } = idParamsSchema.parse(req.params);
+    const { status } = decideSchema.parse(req.body);
+    const claim = await decideClaim(id, status);
+    return { claim };
+  });
 }

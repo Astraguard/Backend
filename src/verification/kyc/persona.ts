@@ -104,10 +104,7 @@ async function personaRequest<T>(
  *                     webhook correlation. Never treated as PII.
  * @param templateId   The Persona inquiry template configured for this verification flow.
  */
-export async function createInquiry(
-  documentRef: string,
-  templateId: string,
-): Promise<string> {
+export async function createInquiry(documentRef: string, templateId: string): Promise<string> {
   const response = await personaRequest<PersonaApiResponse>('POST', '/inquiries', {
     data: {
       attributes: {
@@ -209,10 +206,7 @@ export function verifyPersonaWebhookSignature(
   }
 
   const payload = `${timestamp}.${rawBody.toString('utf8')}`;
-  const expected = crypto
-    .createHmac('sha256', webhookSecret)
-    .update(payload)
-    .digest('hex');
+  const expected = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');
 
   return signatures.some((sig) =>
     crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex')),
@@ -237,9 +231,7 @@ export function parsePersonaWebhookPayload(
     if (!attributes) return null;
 
     const eventPayload = attributes['payload'] as Record<string, unknown> | undefined;
-    const inquiryData = (eventPayload?.['data'] ?? payload) as
-      | Record<string, unknown>
-      | undefined;
+    const inquiryData = (eventPayload?.['data'] ?? payload) as Record<string, unknown> | undefined;
 
     if (!inquiryData || inquiryData['type'] !== 'inquiry') return null;
 

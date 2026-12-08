@@ -23,7 +23,12 @@ export function registerScoreRoutes(app: FastifyInstance): void {
       signals: result.signals,
     };
 
-    await redis.set(scoreCacheKey(assetOrContract), JSON.stringify(body), 'EX', SCORE_CACHE_TTL_SECONDS);
+    await redis.set(
+      scoreCacheKey(assetOrContract),
+      JSON.stringify(body),
+      'EX',
+      SCORE_CACHE_TTL_SECONDS,
+    );
     return body;
   });
 

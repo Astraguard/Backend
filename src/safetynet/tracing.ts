@@ -69,5 +69,7 @@ export async function traceFunds(
 }
 
 export async function saveTrace(claimId: string, hops: TraceHop[]): Promise<void> {
-  await db('claims').where({ id: claimId }).update({ trace: JSON.stringify(hops) });
+  await db('claims')
+    .where({ id: claimId })
+    .update({ trace: JSON.stringify(hops) });
 }

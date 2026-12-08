@@ -24,8 +24,16 @@ export const SIGNAL_WEIGHTS: SignalWeight[] = [
   { key: 'contractVerified', weight: 0.2, description: 'Static analysis / source match result' },
   { key: 'reserveRatio', weight: 0.2, description: 'Attested reserves vs. issued supply' },
   { key: 'kycStatus', weight: 0.15, description: 'Team identity verification outcome' },
-  { key: 'registryFlags', weight: 0.25, description: 'Confirmed community scam reports (negative)' },
-  { key: 'liquidityStability', weight: 0.1, description: 'Behavioral monitor: liquidity drain check' },
+  {
+    key: 'registryFlags',
+    weight: 0.25,
+    description: 'Confirmed community scam reports (negative)',
+  },
+  {
+    key: 'liquidityStability',
+    weight: 0.1,
+    description: 'Behavioral monitor: liquidity drain check',
+  },
   { key: 'accountAge', weight: 0.1, description: 'On-chain account/contract age as a weak prior' },
 ];
 

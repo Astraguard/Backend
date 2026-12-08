@@ -6,12 +6,18 @@ async function main(): Promise<void> {
   switch (command) {
     case 'up': {
       const [batch, log] = await db.migrate.latest();
-      console.log(`Migrated to batch ${batch}:`, log.length ? log.join(', ') : '(already up to date)');
+      console.log(
+        `Migrated to batch ${batch}:`,
+        log.length ? log.join(', ') : '(already up to date)',
+      );
       break;
     }
     case 'down': {
       const [batch, log] = await db.migrate.rollback();
-      console.log(`Rolled back batch ${batch}:`, log.length ? log.join(', ') : '(nothing to roll back)');
+      console.log(
+        `Rolled back batch ${batch}:`,
+        log.length ? log.join(', ') : '(nothing to roll back)',
+      );
       break;
     }
     case 'make': {

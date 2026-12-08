@@ -9,7 +9,10 @@ const log = childLogger('indexer:backfill');
  * One-shot historical sync for a newly-registered address/contract, so its trust score
  * isn't computed from zero history. Run via a job, not on the request path.
  */
-export async function backfillAddress(address: string, opts: { pageLimit?: number } = {}): Promise<number> {
+export async function backfillAddress(
+  address: string,
+  opts: { pageLimit?: number } = {},
+): Promise<number> {
   const pageLimit = opts.pageLimit ?? 5;
   log.info({ address, pageLimit }, 'starting backfill');
 

@@ -37,10 +37,7 @@ export async function latestScore(subjectAddress: string): Promise<ScoreRecord |
   };
 }
 
-export async function scoreSeries(
-  subjectAddress: string,
-  since: Date,
-): Promise<ScoreRecord[]> {
+export async function scoreSeries(subjectAddress: string, since: Date): Promise<ScoreRecord[]> {
   const rows = await db('score_history')
     .where({ subject_address: subjectAddress })
     .where('recorded_at', '>=', since)

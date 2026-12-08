@@ -70,7 +70,12 @@ const SIGNER_CHURN_THRESHOLD = 2; // 2+ signer/threshold changes in the window t
 export async function checkAdminKeyAbuse(subjectAddress: string): Promise<VerificationResult> {
   let effects: { type: string; createdAt: string }[];
   try {
-    const page = await horizonServer.effects().forAccount(subjectAddress).order('desc').limit(50).call();
+    const page = await horizonServer
+      .effects()
+      .forAccount(subjectAddress)
+      .order('desc')
+      .limit(50)
+      .call();
     effects = (page.records as unknown as { type: string; created_at: string }[]).map((e) => ({
       type: e.type,
       createdAt: e.created_at,
@@ -108,7 +113,12 @@ const WASH_TRADE_CIRCULAR_PAIR_THRESHOLD = 3;
 export async function checkWashTrading(subjectAddress: string): Promise<VerificationResult> {
   let payments: { from: string; to: string; amount: string; createdAt: string }[];
   try {
-    const page = await horizonServer.payments().forAccount(subjectAddress).order('desc').limit(200).call();
+    const page = await horizonServer
+      .payments()
+      .forAccount(subjectAddress)
+      .order('desc')
+      .limit(200)
+      .call();
     payments = (page.records as unknown as Record<string, unknown>[])
       .filter((r) => r.type === 'payment')
       .map((r) => ({
@@ -136,7 +146,9 @@ export async function checkWashTrading(subjectAddress: string): Promise<Verifica
     };
   }
 
-  const circularCount = countCircularPayments(payments, subjectAddress, { windowMs: WASH_WINDOW_MS });
+  const circularCount = countCircularPayments(payments, subjectAddress, {
+    windowMs: WASH_WINDOW_MS,
+  });
   const tripped = circularCount >= WASH_TRADE_CIRCULAR_PAIR_THRESHOLD;
 
   if (tripped) log.warn({ subjectAddress, circularCount }, 'wash trading threshold tripped');
@@ -179,14 +191,20 @@ export async function checkHoneypotPattern(subjectAddress: string): Promise<Veri
     return {
       check: 'honeypot_pattern',
       outcome: 'pass',
-      details: 'Issuer cannot revoke trustline authorization or claw back funds (auth_immutable, no clawback)',
+      details:
+        'Issuer cannot revoke trustline authorization or claw back funds (auth_immutable, no clawback)',
       checkedAt: new Date(),
     };
   }
 
   let deauthEvents = 0;
   try {
-    const page = await horizonServer.effects().forAccount(subjectAddress).order('desc').limit(50).call();
+    const page = await horizonServer
+      .effects()
+      .forAccount(subjectAddress)
+      .order('desc')
+      .limit(50)
+      .call();
     const cutoff = Date.now() - HONEYPOT_LOOKBACK_DAYS * 24 * 60 * 60 * 1000;
     deauthEvents = (page.records as unknown as { type: string; created_at: string }[]).filter(
       (e) => DEAUTH_EFFECT_TYPES.has(e.type) && new Date(e.created_at).getTime() >= cutoff,
@@ -196,7 +214,10 @@ export async function checkHoneypotPattern(subjectAddress: string): Promise<Veri
   }
 
   if (deauthEvents > 0) {
-    log.warn({ subjectAddress, deauthEvents }, 'trustline deauthorization/clawback activity detected');
+    log.warn(
+      { subjectAddress, deauthEvents },
+      'trustline deauthorization/clawback activity detected',
+    );
     return {
       check: 'honeypot_pattern',
       outcome: 'fail',
@@ -208,7 +229,8 @@ export async function checkHoneypotPattern(subjectAddress: string): Promise<Veri
   return {
     check: 'honeypot_pattern',
     outcome: 'inconclusive',
-    details: 'Issuer retains the ability to revoke trustline authorization or claw back funds; no recent activity observed',
+    details:
+      'Issuer retains the ability to revoke trustline authorization or claw back funds; no recent activity observed',
     checkedAt: new Date(),
   };
 }

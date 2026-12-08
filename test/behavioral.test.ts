@@ -17,7 +17,9 @@ describe('countCircularPayments', () => {
         createdAt: new Date(now + 5 * 60_000).toISOString(),
       },
     ];
-    expect(countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 })).toBe(1);
+    expect(
+      countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 }),
+    ).toBe(1);
   });
 
   it('does not count a return outside the tolerance', () => {
@@ -30,7 +32,9 @@ describe('countCircularPayments', () => {
         createdAt: new Date(now + 5 * 60_000).toISOString(),
       },
     ];
-    expect(countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 })).toBe(0);
+    expect(
+      countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 }),
+    ).toBe(0);
   });
 
   it('does not count a return outside the time window', () => {
@@ -43,13 +47,20 @@ describe('countCircularPayments', () => {
         createdAt: new Date(now + 2 * 60 * 60_000).toISOString(), // 2h later
       },
     ];
-    expect(countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 })).toBe(0);
+    expect(
+      countCircularPayments(payments, SUBJECT, { windowMs: 60 * 60_000, tolerancePct: 5 }),
+    ).toBe(0);
   });
 
   it('does not count one-directional payments', () => {
     const payments = [
       { from: SUBJECT, to: COUNTERPARTY, amount: '100', createdAt: new Date(now).toISOString() },
-      { from: SUBJECT, to: 'GOTHER', amount: '50', createdAt: new Date(now + 60_000).toISOString() },
+      {
+        from: SUBJECT,
+        to: 'GOTHER',
+        amount: '50',
+        createdAt: new Date(now + 60_000).toISOString(),
+      },
     ];
     expect(countCircularPayments(payments, SUBJECT)).toBe(0);
   });

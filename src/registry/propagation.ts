@@ -29,7 +29,9 @@ export async function propagateConfirmedFlag(reportId: string): Promise<void> {
   );
 
   const recordHash = createHash('sha256')
-    .update(`${report.id}:${report.targetAddress}:${report.category}:${report.createdAt.toISOString()}`)
+    .update(
+      `${report.id}:${report.targetAddress}:${report.category}:${report.createdAt.toISOString()}`,
+    )
     .digest('hex');
 
   const txHash = await anchorRegistryFlag({

@@ -12,7 +12,10 @@ import { config } from './shared/config.js';
  */
 
 const trackedContracts = config.contracts.registryAnchorId
-  ? [config.contracts.registryAnchorId, ...(config.contracts.insurancePoolId ? [config.contracts.insurancePoolId] : [])]
+  ? [
+      config.contracts.registryAnchorId,
+      ...(config.contracts.insurancePoolId ? [config.contracts.insurancePoolId] : []),
+    ]
   : [];
 
 const stopHorizon = startHorizonStream();

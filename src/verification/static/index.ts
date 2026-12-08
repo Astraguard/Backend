@@ -60,7 +60,8 @@ export async function fetchWasmStructure(contractId: string): Promise<WasmStruct
   let hasContractSpec = false;
 
   try {
-    const networkPassphrase = config.stellar.network === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
+    const networkPassphrase =
+      config.stellar.network === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
     const client = await Client.fromWasm(wasm, {
       contractId,
       networkPassphrase,

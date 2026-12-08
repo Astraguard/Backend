@@ -20,9 +20,7 @@ const issueKeySchema = z.object({
   /** Human-readable label for the key (e.g. "prod-partner-acme"). */
   label: z.string().min(1).max(100).default('admin-issued'),
   /** Scopes to grant. Must be a subset of the known scope list. */
-  scopes: z
-    .array(z.enum(VALID_SCOPES))
-    .min(1, 'At least one scope is required'),
+  scopes: z.array(z.enum(VALID_SCOPES)).min(1, 'At least one scope is required'),
   /** Rate-limit tier for this key. */
   rateLimitTier: z.enum(VALID_TIERS).default('standard'),
   /** Optional role to assign when creating a new user (ignored for existing users). */
@@ -88,59 +86,55 @@ export function registerAdminRoutes(app: FastifyInstance): void {
    * List all API keys (admin-wide view). Supports filtering by owner and including revoked keys.
    * The key_hash is never returned.
    */
-  app.get(
-    '/v1/admin/api-keys',
-    { preHandler: requireApiKey('admin:api-keys') },
-    async (req) => {
-      const { includeRevoked, limit, offset, ownerId } = listQuerySchema.parse(req.query);
+  app.get('/v1/admin/api-keys', { preHandler: requireApiKey('admin:api-keys') }, async (req) => {
+    const { includeRevoked, limit, offset, ownerId } = listQuerySchema.parse(req.query);
 
-      // If filtering by a specific owner, verify that owner exists.
-      if (ownerId) {
-        const user = await db('users').where({ id: ownerId }).first();
-        if (!user) throw new NotFoundError('User');
-      }
+    // If filtering by a specific owner, verify that owner exists.
+    if (ownerId) {
+      const user = await db('users').where({ id: ownerId }).first();
+      if (!user) throw new NotFoundError('User');
+    }
 
-      let query = db('api_keys')
-        .join('users', 'api_keys.owner_id', 'users.id')
-        .select(
-          'api_keys.id',
-          'api_keys.owner_id',
-          'users.email as owner_email',
-          'api_keys.label',
-          'api_keys.scopes',
-          'api_keys.rate_limit_tier',
-          'api_keys.created_at',
-          'api_keys.revoked_at',
-        )
-        .orderBy('api_keys.created_at', 'desc')
-        .limit(limit)
-        .offset(offset);
+    let query = db('api_keys')
+      .join('users', 'api_keys.owner_id', 'users.id')
+      .select(
+        'api_keys.id',
+        'api_keys.owner_id',
+        'users.email as owner_email',
+        'api_keys.label',
+        'api_keys.scopes',
+        'api_keys.rate_limit_tier',
+        'api_keys.created_at',
+        'api_keys.revoked_at',
+      )
+      .orderBy('api_keys.created_at', 'desc')
+      .limit(limit)
+      .offset(offset);
 
-      if (!includeRevoked) {
-        query = query.whereNull('api_keys.revoked_at');
-      }
+    if (!includeRevoked) {
+      query = query.whereNull('api_keys.revoked_at');
+    }
 
-      if (ownerId) {
-        query = query.where('api_keys.owner_id', ownerId);
-      }
+    if (ownerId) {
+      query = query.where('api_keys.owner_id', ownerId);
+    }
 
-      const rows = await query;
+    const rows = await query;
 
-      return {
-        apiKeys: rows.map((r) => ({
-          id: r.id,
-          ownerId: r.owner_id,
-          ownerEmail: r.owner_email,
-          label: r.label,
-          scopes: r.scopes,
-          rateLimitTier: r.rate_limit_tier,
-          createdAt: r.created_at,
-          revokedAt: r.revoked_at ?? null,
-        })),
-        pagination: { limit, offset },
-      };
-    },
-  );
+    return {
+      apiKeys: rows.map((r) => ({
+        id: r.id,
+        ownerId: r.owner_id,
+        ownerEmail: r.owner_email,
+        label: r.label,
+        scopes: r.scopes,
+        rateLimitTier: r.rate_limit_tier,
+        createdAt: r.created_at,
+        revokedAt: r.revoked_at ?? null,
+      })),
+      pagination: { limit, offset },
+    };
+  });
 
   /**
    * DELETE /v1/admin/api-keys/:id

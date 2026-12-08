@@ -59,24 +59,26 @@ export function registerWebhookRoutes(app: FastifyInstance): void {
 
   app.delete('/v1/webhooks/:id', { preHandler: requireApiKey() }, async (req) => {
     const { id } = idParamsSchema.parse(req.params);
-    const deleted = await db('partner_webhooks')
-      .where({ id, owner_id: req.apiKey!.ownerId })
-      .del();
+    const deleted = await db('partner_webhooks').where({ id, owner_id: req.apiKey!.ownerId }).del();
     if (!deleted) throw new NotFoundError('Webhook');
     return { deleted: true };
   });
 
-  app.post('/v1/webhooks/:id/rotate-secret', { preHandler: requireApiKey() }, async (req, reply) => {
-    const { id } = idParamsSchema.parse(req.params);
-    const newSecret = randomBytes(32).toString('hex');
+  app.post(
+    '/v1/webhooks/:id/rotate-secret',
+    { preHandler: requireApiKey() },
+    async (req, reply) => {
+      const { id } = idParamsSchema.parse(req.params);
+      const newSecret = randomBytes(32).toString('hex');
 
-    const [row] = await db('partner_webhooks')
-      .where({ id, owner_id: req.apiKey!.ownerId })
-      .update({ secret: newSecret }, PUBLIC_COLUMNS);
+      const [row] = await db('partner_webhooks')
+        .where({ id, owner_id: req.apiKey!.ownerId })
+        .update({ secret: newSecret }, PUBLIC_COLUMNS);
 
-    if (!row) throw new NotFoundError('Webhook');
+      if (!row) throw new NotFoundError('Webhook');
 
-    reply.status(200);
-    return { webhook: row, secret: newSecret };
-  });
+      reply.status(200);
+      return { webhook: row, secret: newSecret };
+    },
+  );
 }
