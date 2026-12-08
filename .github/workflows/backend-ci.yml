@@ -5,13 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
+    # Image tags must match docker-compose.yml exactly (checked by the validate job below).
     services:
       postgres:
-        image: timescale/timescaledb:latest-pg16
+        image: timescale/timescaledb:2.32.2-pg16
         env:
           POSTGRES_USER: astraguard
           POSTGRES_PASSWORD: astraguard
@@ -24,7 +33,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       redis:
-        image: redis:7-alpine
+        image: redis:7.4.12-alpine
         ports:
           - 6379:6379
         options: >-
@@ -33,51 +42,70 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
+    # Non-secret placeholders only. Postgres credentials are the throwaway service-container
+    # ones above. Stellar URLs use the never-resolving .invalid TLD: no step may call Stellar.
     env:
       NODE_ENV: test
       DATABASE_URL: postgres://astraguard:astraguard@localhost:5432/astraguard
       REDIS_URL: redis://localhost:6379
-      HORIZON_URL: https://horizon-testnet.stellar.org
-      SOROBAN_RPC_URL: https://soroban-testnet.stellar.org
+      HORIZON_URL: https://horizon.invalid
+      SOROBAN_RPC_URL: https://soroban-rpc.invalid
       API_KEY_SALT: ci-test-salt
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run migrate
+
+      - name: Migrate, roll back, migrate again (migrations must be reversible)
+        run: |
+          npm run migrate
+          npm run migrate:rollback
+          npm run migrate
+
       - run: npm test
       - run: npm run test:integration
       - run: npm run build
 
   # Two-stage OpenAPI gate:
   #
-  # 1. validate-openapi  — runs @redocly/cli lint against src/api/openapi.yaml.
+  # 1. check:openapi — runs @redocly/cli lint against src/api/openapi.yaml.
   #    Catches malformed YAML, invalid $refs, duplicate operationIds, undefined path
-  #    parameters, and other schema violations that the old grep-for-"openapi:" check
-  #    would silently pass.
+  #    parameters, and other schema violations.
   #
-  # 2. check-routes-drift — compares every Fastify route registered under
+  # 2. check:routes — compares every Fastify route registered under
   #    src/api/routes/*.ts and src/api/app.ts against the paths declared in openapi.yaml.
   #    Exits non-zero if any route is missing from the spec, so drift is caught here
   #    rather than only when the frontend regenerates its api-client.
   validate-openapi:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 20
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Lint OpenAPI spec with Redocly
         run: npm run check:openapi
       - name: Check route-vs-spec drift
         run: npm run check:routes
+      - name: Service images in CI match docker-compose.yml
+        run: |
+          compose=$(grep -E '^\s+image:' docker-compose.yml | awk '{print $2}' | sort)
+          ci=$(grep -E '^\s+image:' .github/workflows/backend-ci.yml | awk '{print $2}' | sort)
+          echo "compose: $compose"; echo "ci:      $ci"
+          [ "$compose" = "$ci" ] || { echo "::error::Pin the same image tags in docker-compose.yml and backend-ci.yml"; exit 1; }
