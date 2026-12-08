@@ -228,10 +228,6 @@ export function parsePersonaWebhookPayload(
   body: Record<string, unknown>,
 ): PersonaInquiryResult | null {
   try {
-    const eventName = (body['data'] as Record<string, unknown>)?.['attributes'] as
-      | Record<string, unknown>
-      | undefined;
-
     // Top-level event object
     const payload = body['data'] as Record<string, unknown> | undefined;
     if (!payload) return null;

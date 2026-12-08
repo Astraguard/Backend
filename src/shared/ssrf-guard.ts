@@ -47,6 +47,9 @@ function ipv6ToBigInt(addr: string): bigint {
 
 function parseCidr(cidr: string): CidrBlock {
   const [addr, prefixStr] = cidr.split('/');
+  if (addr === undefined || prefixStr === undefined) {
+    throw new Error(`Invalid CIDR literal: ${cidr}`);
+  }
   const prefix = Number(prefixStr);
   const v6 = addr.includes(':');
   const bits = v6 ? 128 : 32;
@@ -94,7 +97,7 @@ function isBlockedIp(ip: string): boolean {
   const family = isIP(ip); // 0 = not an IP, 4 or 6
   if (family === 0) return false;
   // Strip IPv6 zone IDs
-  const clean = ip.includes('%') ? ip.split('%')[0] : ip;
+  const clean = ip.split('%')[0] ?? ip;
   return BLOCKED_CIDRS.some((block) => {
     if ((family === 4) !== (block.bits === 32)) return false;
     return isInCidr(clean, block);
