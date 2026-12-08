@@ -13,7 +13,7 @@ rules:
   path-params-defined: error
 
   # Quality gates (warn only — operationId not required by spec)
-  info-license: off          # license TBD per README
+  info-license: error
   info-contact: off
   operation-summary: warn
   operation-operationId: warn

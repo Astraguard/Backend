@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Verification, scoring, registry, indexing, and public API for Astraguard",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=24 <25"

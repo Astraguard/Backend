@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: Astraguard Backend API
   version: 0.1.0
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
   description: >
     Public + internal API for verification, scoring, the scam address registry, certification,
     and claims. This is the contract with astraguard-frontend's generated api-client.
@@ -127,6 +130,8 @@ paths:
   /v1/certifications/{id}:
     get:
       summary: Get certification status
+      description: Public — no API key required.
+      security: []
       parameters:
         - name: id
           in: path
